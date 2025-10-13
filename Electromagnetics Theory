@@ -1,0 +1,619 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Parámetros
+C = 1.0  # Constante (T/m²)
+R = 1.0  # Radio de la espira (m)
+
+# 1. Diagrama del campo magnético y espira
+s = np.linspace(0.1, 2, 10)  # Evitar s=0 por división
+phi = np.linspace(0, 2*np.pi, 20)
+s_grid, phi_grid = np.meshgrid(s, phi)
+
+# Convertir a cartesianas para visualización
+x = s_grid * np.cos(phi_grid)
+y = s_grid * np.sin(phi_grid)
+
+# Componentes de B (cilíndricas a cartesianas)
+B_phi = C * s_grid**2
+Bx = -B_phi * np.sin(phi_grid)  # B_x = -B_ϕ sin(ϕ)
+By = B_phi * np.cos(phi_grid)   # B_y = B_ϕ cos(ϕ)
+
+plt.figure(figsize=(10, 8))
+plt.quiver(x, y, Bx, By, color='blue', scale=30, label='$\\mathbf{B}$')
+circle = plt.Circle((0, 0), R, color='red', fill=False, linewidth=2, label='Espira')
+plt.gca().add_patch(circle)
+plt.title('Campo magnético $\\mathbf{B} = C s^2 \\hat{\\phi}$ y espira circular')
+plt.xlabel('$x$ (m)')
+plt.ylabel('$y$ (m)')
+plt.axis('equal')
+plt.grid(True)
+plt.legend()
+plt.show()
+
+# 2. Rotacional de B (∇ × B = 3C s ẑ) y superficie para Stokes
+x_disk = np.linspace(-R, R, 50)
+y_disk = np.linspace(-R, R, 50)
+X_disk, Y_disk = np.meshgrid(x_disk, y_disk)
+s_disk = np.sqrt(X_disk**2 + Y_disk**2)
+curl_z = 3 * C * s_disk  # (∇ × B)_z
+
+# Máscara fuera del disco
+curl_z[s_disk > R] = np.nan
+
+plt.figure(figsize=(10, 8))
+contour = plt.contourf(X_disk, Y_disk, curl_z, cmap='viridis', alpha=0.7)
+plt.colorbar(contour, label='$(\\nabla \\times \\mathbf{B})_z$ (T/m)')
+plt.contour(X_disk, Y_disk, curl_z, colors='k', linewidths=0.5)
+circle_disk = plt.Circle((0, 0), R, color='red', fill=False, linewidth=2, label='Espira')
+plt.gca().add_patch(circle_disk)
+plt.title('Rotacional $\\nabla \\times \\mathbf{B}$ y superficie de integración')
+plt.xlabel('$x$ (m)')
+plt.ylabel('$y$ (m)')
+plt.axis('equal')
+plt.grid(True)
+plt.legend()
+plt.show()
+
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Parámetros
+a = 1.0  # metros
+J = 1.0  # A/m²
+mu0 = 4 * np.pi * 1e-7  # H/m
+
+# Función para B_y
+def B_y(z):
+    if z > a:
+        return -mu0 * J * a
+    elif z < -a:
+        return mu0 * J * a
+    else:
+        return -mu0 * J * z
+
+# Vector de z
+z_vals = np.linspace(-2*a, 2*a, 1000)
+B_vals = [B_y(z) for z in z_vals]
+
+# Gráfica
+plt.figure(figsize=(8, 6))
+plt.plot(z_vals, B_vals, label='$B_y(z)$', color='b')
+plt.axvline(x=a, color='r', linestyle='--', label='$z = a$')
+plt.axvline(x=-a, color='r', linestyle='--', label='$z = -a$')
+plt.xlabel('$z$ (m)')
+plt.ylabel('$B_y$ (T)')
+plt.title('Campo magnético $\\mathbf{B} = B_y \\hat{\\mathbf{y}}$ en función de $z$')
+plt.grid(True)
+plt.legend()
+plt.show()
+
+
+
+
+
+
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Constantes
+k = 1.0  # Constante arbitraria en T·m
+mu0 = 4 * np.pi * 1e-7  # Permeabilidad del vacío en H/m
+
+# 1. Gráficas de magnitud de B y J en función de s
+s_vals = np.linspace(0.1, 2, 100)  # Rango de s desde 0.1 m hasta 2 m
+B_z = k / s_vals  # Campo magnético B_z = k/s
+J_phi = k / (mu0 * s_vals**2)  # Densidad de corriente J_phi = k/(μ0 s²)
+
+plt.figure(figsize=(12, 5))
+
+plt.subplot(1, 2, 1)
+plt.plot(s_vals, B_z, label='$B_z(s)$', color='blue')
+plt.xlabel('$s$ (m)')
+plt.ylabel('$B_z$ (T)')
+plt.title('Campo magnético $B_z$')
+plt.grid(True)
+plt.legend()
+
+plt.subplot(1, 2, 2)
+plt.plot(s_vals, J_phi, label='$J_\phi(s)$', color='red')
+plt.xlabel('$s$ (m)')
+plt.ylabel('$J_\phi$ (A/m²)')
+plt.title('Densidad de corriente $J_\phi$')
+plt.grid(True)
+plt.legend()
+
+plt.tight_layout()
+plt.show()
+
+# 2. Visualización vectorial de J en el plano xy
+x = np.linspace(-2, 2, 20)  # Grid en x de -2 m a 2 m
+y = np.linspace(-2, 2, 20)  # Grid en y de -2 m a 2 m
+X, Y = np.meshgrid(x, y)
+s = np.sqrt(X**2 + Y**2)
+s[s == 0] = 1e-10  # Evitar división por cero
+
+# Componentes cartesianas de J
+J_x = - (k * Y) / (mu0 * s**3)
+J_y = (k * X) / (mu0 * s**3)
+
+plt.figure(figsize=(8, 8))
+plt.quiver(X, Y, J_x, J_y, scale=1e7, color='red')  # Scale ajustado para visualización
+plt.xlabel('x (m)')
+plt.ylabel('y (m)')
+plt.title('Densidad de corriente $\mathbf{J}$ en el plano xy')
+plt.grid(True)
+plt.axis('equal')
+plt.show()
+
+# 3. Visualización con streamplot de J
+plt.figure(figsize=(8, 8))
+plt.streamplot(X, Y, J_x, J_y, color='red', density=2)
+plt.xlabel('x (m)')
+plt.ylabel('y (m)')
+plt.title('Líneas de corriente de $\mathbf{J}$')
+plt.grid(True)
+plt.axis('equal')
+plt.show()
+
+# 4. Gráfica de contorno de B_z en el plano xy
+B_z_grid = k / s  # B_z en el grid
+
+plt.figure(figsize=(8, 8))
+contour = plt.contourf(X, Y, B_z_grid, levels=50, cmap='viridis')
+plt.colorbar(contour, label='$B_z$ (T)')
+plt.xlabel('x (m)')
+plt.ylabel('y (m)')
+plt.title('Campo magnético $B_z$ en el plano xy')
+plt.axis('equal')
+plt.show()
+
+
+
+
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Parámetros
+mu0 = 4 * np.pi * 1e-7  # Permeabilidad del vacío (H/m)
+N = 100  # Número de vueltas (ejemplo)
+I = 1.0  # Corriente (A)
+b = 1.0  # Radio de las bobinas (m)
+d = b  # Separación para Helmholtz
+
+# Función para el campo de una bobina
+def B_single(z, b, N, I):
+    return (mu0 * N * I * b**2) / (2 * (b**2 + z**2)**(3/2))
+
+# Función para el campo total de ambas bobinas
+def B_total(x, b, d, N, I):
+    z_left = x + d/2  # Distancia a la bobina izquierda
+    z_right = x - d/2  # Distancia a la bobina derecha
+    B_left = B_single(z_left, b, N, I)
+    B_right = B_single(z_right, b, N, I)
+    return B_left + B_right
+
+# Rango de x en el eje
+x_vals = np.linspace(-b, b, 400)
+B_vals = B_total(x_vals, b, d, N, I)
+
+# Gráfica
+plt.figure(figsize=(8, 6))
+plt.plot(x_vals, B_vals, label='$B(x)$', color='blue')
+plt.axvline(x=-d/2, color='red', linestyle='--', label='Posición de las bobinas')
+plt.axvline(x=d/2, color='red', linestyle='--')
+plt.xlabel('Posición en el eje $x$ (m)')
+plt.ylabel('Campo magnético $B$ (T)')
+plt.title('Campo magnético en el eje para bobinas de Helmholtz ($d = b$)')
+plt.grid(True)
+plt.legend()
+plt.show()
+
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Parámetros
+mu0 = 4 * np.pi * 1e-7  # Permeabilidad del vacío (H/m)
+n = 1000  # Vueltas por metro (ejemplo)
+I = 1.0  # Corriente (A)
+a = 0.1  # Radio del solenoide (m)
+
+# Función para A_phi
+def A_phi(s):
+    # Handle s=0 case to avoid division by zero
+    s = np.where(s == 0, 1e-10, s)
+    return np.where(s < a, (mu0 * n * I * s) / 2, (mu0 * n * I * a**2) / (2 * s))
+
+# Función para B_z
+def B_z(s):
+    return np.where(s < a, mu0 * n * I, 0)
+
+# Rango de s
+s_vals = np.linspace(0, 2*a, 1000)
+
+# Gráficas
+plt.figure(figsize=(12, 5))
+
+plt.subplot(1, 2, 1)
+# Use raw strings for labels to avoid SyntaxWarning
+plt.plot(s_vals, A_phi(s_vals), label=r'$A_\phi(s)$', color='blue')
+plt.axvline(x=a, color='red', linestyle='--', label='$s = a$')
+plt.xlabel('$s$ (m)')
+plt.ylabel(r'$A_\phi$ (T·m)')
+plt.title(r'Potencial vectorial $A_\phi$')
+plt.grid(True)
+plt.legend()
+
+plt.subplot(1, 2, 2)
+plt.plot(s_vals, B_z(s_vals), label='$B_z(s)$', color='green')
+plt.axvline(x=a, color='red', linestyle='--', label='$s = a$')
+plt.xlabel('$s$ (m)')
+plt.ylabel('$B_z$ (T)')
+plt.title('Campo magnético $B_z$')
+plt.grid(True)
+plt.legend()
+
+plt.tight_layout()
+plt.show()
+
+
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Parámetros
+mu0 = 4 * np.pi * 1e-7  # Permeabilidad del vacío (H/m)
+I = 1.0  # Corriente (A)
+L = 1.0  # Semilongitud del cable (m)
+
+# Función exacta de A_z
+def A_z_exact(r_c, L, I):
+    return (mu0 * I / (2 * np.pi)) * np.log((L + np.sqrt(r_c**2 + L**2)) / r_c)
+
+# Función aproximada de A_z
+def A_z_approx(r_c, L, I):
+    return (mu0 * I / (2 * np.pi)) * np.log(2 * L / r_c)
+
+# Rango de r_c
+r_c_vals = np.linspace(0.001, 0.1, 100)  # r_c desde 1 mm hasta 10 cm
+
+# Calculamos A_z
+A_exact = A_z_exact(r_c_vals, L, I)
+A_approx = A_z_approx(r_c_vals, L, I)
+
+# Gráfica
+plt.figure(figsize=(8, 6))
+plt.plot(r_c_vals, A_exact, label='Exacta', color='blue')
+plt.plot(r_c_vals, A_approx, label='Aproximada', color='red', linestyle='--')
+plt.xlabel('$r_c$ (m)')
+plt.ylabel('$A_z$ (T·m)')
+plt.title('Potencial vectorial $A_z$ para cable de longitud $2L$')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+
+
+
+
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Constantes
+mu_0 = 4 * np.pi * 1e-7  # Permeabilidad del vacío
+I = 1.0  # Corriente en el alambre (Amperios)
+
+# Definir el campo magnético de un alambre infinito en el eje z
+def magnetic_field_infinite_wire(x, y, I):
+    """
+    Calcula el campo magnético (B) de un alambre infinito en el eje z.
+    B = (mu_0 * I / (2 * pi * r)) * (-y/r, x/r)
+    """
+    r_sq = x**2 + y**2
+    r = np.sqrt(r_sq)
+    # Evitar división por cero en el alambre
+    r[r == 0] = np.finfo(float).eps
+
+    B_x = mu_0 * I / (2 * np.pi * r_sq) * (-y)
+    B_y = mu_0 * I / (2 * np.pi * r_sq) * (x)
+    return B_x, B_y
+
+# Crear una cuadrícula de puntos en el plano xy
+x_vals = np.linspace(-1, 1, 30)
+y_vals = np.linspace(-1, 1, 30)
+X, Y = np.meshgrid(x_vals, y_vals)
+
+# Calcular el campo magnético en cada punto de la cuadrícula
+B_x, B_y = magnetic_field_infinite_wire(X, Y, I)
+B_magnitude = np.sqrt(B_x**2 + B_y**2)
+
+# Crear el gráfico
+fig, ax = plt.subplots(figsize=(8, 8))
+
+# Dibujar las líneas de campo con streamplot
+ax.streamplot(X, Y, B_x, B_y, color=B_magnitude, cmap='plasma', density=2, linewidth=1, arrowsize=1.5)
+
+# Añadir un círculo para representar el alambre
+ax.plot(0, 0, 'o', color='red', markersize=8, label='Alambre (Eje z)')
+
+# Configurar el gráfico
+ax.set_title('Campo Magnético de un Alambre Infinito (Sección Transversal)', fontsize=16)
+ax.set_xlabel('Coordenada x', fontsize=12)
+ax.set_ylabel('Coordenada y', fontsize=12)
+ax.set_aspect('equal', adjustable='box')
+ax.grid(True, linestyle='--', alpha=0.6)
+ax.legend()
+
+plt.show()
+
+
+
+
+
+
+
+
+
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Parámetros
+mu0 = 4 * np.pi * 1e-7  # Permeabilidad del vacío (H/m)
+M0 = 1e3  # Magnetización (A/m)
+l = 0.01  # Grosor (m)
+a = 0.1   # Radio interior (m)
+b = 0.2   # Radio exterior (m)
+
+# Función para B_z
+def B_z(z, a, b, M0, l):
+    term1 = b**2 / (z**2 + b**2)**(3/2)
+    term2 = a**2 / (z**2 + a**2)**(3/2)
+    return (mu0 * M0 * l / 2) * (term1 - term2)
+
+# Rango de z
+z_vals = np.linspace(-0.5, 0.5, 1000)  # Desde -0.5 m a 0.5 m
+B_vals = B_z(z_vals, a, b, M0, l)
+
+# Gráfica
+plt.figure(figsize=(8, 6))
+plt.plot(z_vals, B_vals, label='$B_z(z)$', color='blue')
+plt.axvline(x=0, color='gray', linestyle='--', label='$z=0$')
+plt.xlabel('$z$ (m)')
+plt.ylabel('$B_z$ (T)')
+plt.title('Campo magnético en el eje $z$ para una rondana magnetizada')
+plt.grid(True)
+plt.legend()
+plt.show()
+
+
+
+
+
+
+
+
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Parámetros
+mu0 = 4 * np.pi * 1e-7  # Permeabilidad del vacío (H/m)
+M0 = 1e3  # Magnetización (A/m)
+l = 0.01  # Grosor (m)
+a = 0.1   # Radio interior (m)
+b = 0.2   # Radio exterior (m)
+
+# Función para B_z
+def B_z(z, a, b, M0, l):
+    term1 = b**2 / (z**2 + b**2)**(3/2)
+    term2 = a**2 / (z**2 + a**2)**(3/2)
+    return (mu0 * M0 * l / 2) * (term1 - term2)
+
+# Rango de z
+z_vals = np.linspace(-0.5, 0.5, 1000)  # Desde -0.5 m a 0.5 m
+B_vals = B_z(z_vals, a, b, M0, l)
+
+# Gráfica
+plt.figure(figsize=(8, 6))
+plt.plot(z_vals, B_vals, label='$B_z(z)$', color='blue')
+plt.axvline(x=0, color='gray', linestyle='--', label='$z=0$')
+plt.xlabel('$z$ (m)')
+plt.ylabel('$B_z$ (T)')
+plt.title('Campo magnético en el eje $z$ para una rondana magnetizada')
+plt.grid(True)
+plt.legend()
+plt.show()
+
+
+
+
+
+
+
+
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# --- Configuración del Gráfico ---
+# Crear una malla de puntos (x, y) donde evaluaremos el campo vectorial
+x, y = np.meshgrid(np.linspace(-10, 10, 15),
+                   np.linspace(-10, 10, 15))
+
+# Calcular la magnitud r en cada punto de la malla
+# Se añade un valor muy pequeño (epsilon) para evitar la división por cero en el origen
+epsilon = 1e-9
+r = np.sqrt(x**2 + y**2) + epsilon
+
+# --- Cálculo de los Componentes del Campo Vectorial ---
+# El resultado de la identidad es ∇r = r_vector / r = (x/r, y/r)
+# Estos son los componentes u (horizontal) y v (vertical) del vector unitario r_hat
+u = x / r
+v = y / r
+
+# --- Creación del Gráfico ---
+plt.figure(figsize=(10, 10))
+ax = plt.gca()
+
+# Dibujar los vectores (flechas) en la malla
+# El comando 'quiver' es específico para campos vectoriales
+quiver_plot = plt.quiver(x, y, u, v, color='dodgerblue',
+                         angles='xy', scale_units='xy', scale=1.5)
+
+# Añadir una leyenda para un vector de referencia
+plt.quiverkey(quiver_plot, X=0.85, Y=1.05, U=1,
+              label='Vector Unitario (Magnitud=1)', labelpos='E')
+
+
+# --- Estilo y Títulos ---
+# Establecer los límites y la relación de aspecto para que sea un círculo perfecto
+ax.set_aspect('equal', adjustable='box')
+plt.xlim(-12, 12)
+plt.ylim(-12, 12)
+plt.grid(True, linestyle='--', alpha=0.6)
+
+# Títulos y etiquetas
+plt.title('Visualización del Campo Vectorial: $ \\nabla r = \\frac{\\vec{r}}{r} = \\hat{r} $', fontsize=16)
+plt.xlabel('$x$', fontsize=14)
+plt.ylabel('$y$', fontsize=14)
+plt.suptitle('Teoría Electromagnética I - UAM Iztapalapa', fontsize=10, y=0.92)
+
+# Mostrar el gráfico
+plt.show()
+
+
+
+
+
+
+
+
+
+
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Definición del momento dipolar magnético m
+m = np.array([0.0, 0.0, 1.0])
+
+# Generar una malla de puntos en el plano x-z
+nx, nz = 50, 50
+x_range = np.linspace(-1.5, 1.5, nx)
+z_range = np.linspace(-1.5, 1.5, nz)
+X, Z = np.meshgrid(x_range, z_range)
+
+# Calcular las componentes del campo B para cada punto
+Bx = np.zeros((nx, nz))
+Bz = np.zeros((nx, nz))
+for i in range(nx):
+    for j in range(nz):
+        r = np.array([X[i, j], 0.0, Z[i, j]])
+        r_mag = np.linalg.norm(r)
+
+        # Fórmula del campo dipolar magnético: B = (mu0 / 4pi) * (3(m.r)r - m*r^2) / r^5
+        if r_mag > 1e-6: # Evitar la singularidad en el origen
+            B_vector = (3.0 * np.dot(m, r) * r - m * r_mag**2) / r_mag**5
+            Bx[i, j] = B_vector[0] # Assign the x-component
+            Bz[i, j] = B_vector[2] # Assign the z-component
+
+# Normalizar los vectores para la visualización
+norm = np.sqrt(Bx**2 + Bz**2)
+Bx[norm!= 0] /= norm[norm!= 0]
+Bz[norm!= 0] /= norm[norm!= 0]
+
+# Crear el gráfico
+fig, ax = plt.subplots(figsize=(8, 8))
+ax.quiver(X, Z, Bx, Bz, color='b', scale=30, headwidth=5, headlength=7)
+ax.set_title('Visualización del Campo Magnético de un Dipolo')
+ax.set_xlabel('Eje X')
+ax.set_ylabel('Eje Z')
+ax.set_aspect('equal')
+plt.show()
+
+
+
+
+
+
+
+
+
+
+
+import magpylib as mp
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Crear un solenoide (simulado como una línea de corriente circular)
+solenoid_coil = mp.current.Line(
+    current=1.0,  # Corriente en Amperes
+    vertices=[(0, 0, -1), (0, 0, 1)] # Eje del solenoide
+)
+
+# Definir la posición de los puntos de observación en el plano x-z
+pos_grid = mp.get_on_grid(
+    (0, 0, 0),
+    (0.01, 0.01, 0.01),
+    (50, 1, 50)
+)
+x, z = pos_grid[:, 0], pos_grid[:, 2]
+
+# Calcular el campo B y H del solenoide sin núcleo (en el vacío)
+B_vac = solenoid_coil.getB(pos_grid)
+H_vac = solenoid_coil.getH(pos_grid)
+
+# Simular el núcleo ferromagnético (se puede modelar como un imán permanente)
+ferro_core = mp.magnet.Cylinder(
+    polarization=(0, 0, 1.0),  # Magnetización a lo largo del eje z
+    diameter=0.5,
+    height=2.0
+)
+
+# Calcular los campos B y H con el núcleo presente
+B_core = (solenoid_coil + ferro_core).getB(pos_grid)
+H_core = (solenoid_coil + ferro_core).getH(pos_grid)
+
+# Visualizar el campo B en ambos escenarios
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 6))
+
+# Campo en el vacío
+ax1.streamplot(x, z, B_vac[:, 0].reshape(50, 50), B_vac[:, 2].reshape(50, 50), density=2)
+ax1.set_title('Campo B en el Vacío')
+ax1.set_xlabel('Eje X')
+ax1.set_ylabel('Eje Z')
+ax1.set_aspect('equal')
+
+# Campo con el núcleo
+ax2.streamplot(x, z, B_core[:, 0].reshape(50, 50), B_core[:, 2].reshape(50, 50), density=2)
+ax2.set_title('Campo B con Núcleo Ferromagnético')
+ax2.set_xlabel('Eje X')
+ax2.set_ylabel('Eje Z')
+ax2.set_aspect('equal')
+plt.tight_layout()
+plt.show()
+
+
+
+
+
+
+
+
+
